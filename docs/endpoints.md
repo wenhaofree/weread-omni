@@ -217,6 +217,12 @@ Below is the complete reconciliation between the **40 high-level operations** do
 | — | POST | `/mp/read` | `BaseOfficialArticleService`, `OfficialArticleService` | `account`, `bookId`, `isDelete`, `reviewId`, `thumbUrl`, `title`, `url` |
 | — | GET | `/video/cover` | `BaseOfficialArticleService`, `OfficialArticleService` | `bookId` |
 
+`public-accounts article-stats` is deliberately outside the 40 canonical mobile operations above. It uses the private Web-session endpoint below and requires `WEREAD_WEB_COOKIE`:
+
+| `weread-omni` | Method | Endpoint Path | Auth / Response |
+| :---: | :--- | :--- | :--- |
+| ✅ | GET | `/web/mp/articles` | `weread.qq.com` Web cookie; article metrics are read from `subReviews[].review.mpInfo.readNum` and `likeNum` |
+
 ### Pay, MemberCard & Virtual Currency (13 Endpoints)
 
 | `weread-omni` | Method | Endpoint Path | Calling Class / Service | Parameters / Payload Fields |

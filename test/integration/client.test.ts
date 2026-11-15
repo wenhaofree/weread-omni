@@ -857,6 +857,8 @@ describe("MobileApiClient public boundary", () => {
         "exportPublicAccountArchive",
         "isAmbiguousImportOutcome",
         "libraryRoot",
+        "listPublicAccountArticleStats",
+        "listPublicAccountArticleStatsBatch",
         "loadCredentials",
         "login",
         "mintAccessToken",

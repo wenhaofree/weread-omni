@@ -23,6 +23,7 @@ import type {
   StarRating,
   UpdateBookmarkInput,
 } from "../api/types.js";
+import { listPublicAccountArticleStats, listPublicAccountArticleStatsBatch } from "../public-account-stats.js";
 import {
   buildPublicAccountFeed,
   exportPublicAccountArchive,
@@ -96,6 +97,7 @@ interface BuiltinCommandContext {
   /** Whether stored articles are read. `--refresh` still writes; it only declines to read. */
   libraryMode?: PublicAccountLibraryMode;
   stdout: OutputWriter;
+  env: NodeJS.ProcessEnv;
   confirm: (message: string) => Promise<boolean>;
   isTTY: boolean;
   signal?: AbortSignal;
@@ -180,6 +182,18 @@ function publicAccountSource(value: string): string {
 function artifactLimit(value: string): number {
   const parsed = integer(value);
   if (parsed < 1 || parsed > 100) throw new InvalidArgumentError("limit must be from 1 to 100");
+  return parsed;
+}
+
+function batchConcurrency(value: string): number {
+  const parsed = integer(value);
+  if (parsed < 1 || parsed > 3) throw new InvalidArgumentError("concurrency must be from 1 to 3");
+  return parsed;
+}
+
+function batchInterval(value: string): number {
+  const parsed = integer(value);
+  if (parsed < 0 || parsed > 60_000) throw new InvalidArgumentError("interval-ms must be from 0 to 60000");
   return parsed;
 }
 
@@ -268,6 +282,17 @@ interface PublicAccountFeedCliOptions {
 interface PublicAccountExportCliOptions {
   out: string;
   limit?: number;
+}
+
+interface PublicAccountStatsCliOptions {
+  limit?: number;
+  offset?: number;
+}
+
+interface PublicAccountStatsBatchCliOptions {
+  limit?: number;
+  concurrency?: number;
+  intervalMs?: number;
 }
 
 interface NotesCliOptions extends SyncCliOptions {
@@ -474,6 +499,51 @@ export function registerReadCommands(program: Command, context: BuiltinCommandCo
         }),
       ),
     );
+  publicAccounts
+    .command("article-stats")
+    .description("Get public-account article read and like counts from the WeRead Web session")
+    .argument("<accountId>", "public-account ID", publicAccountId)
+    .option("--limit <number>", "maximum articles to return (default: 20, max: 100)", artifactLimit)
+    .option("--offset <number>", "Web article cursor", integer)
+    .action(async (accountId: string, options: PublicAccountStatsCliOptions, command: Command) => {
+      const cookie = context.env.WEREAD_WEB_COOKIE?.trim();
+      if (!cookie) throw new Error("WEREAD_WEB_COOKIE is required for public-accounts article-stats");
+      emitValue(
+        command,
+        context,
+        await listPublicAccountArticleStats(accountId, {
+          cookie,
+          limit: options.limit,
+          offset: options.offset,
+          ...(context.signal ? { signal: context.signal } : {}),
+        }),
+      );
+    });
+  publicAccounts
+    .command("article-stats-batch")
+    .description("Get article metrics for multiple accounts through a bounded Web request queue")
+    .argument("<accountIds...>", "public-account IDs", (value: string) => {
+      publicAccountId(value);
+      return value;
+    })
+    .option("--limit <number>", "maximum articles per account (default: 20, max: 100)", artifactLimit)
+    .option("--concurrency <number>", "simultaneous account jobs (default: 1, max: 3)", batchConcurrency)
+    .option("--interval-ms <number>", "minimum delay between Web request starts (default: 1500)", batchInterval)
+    .action(async (accountIds: string[], options: PublicAccountStatsBatchCliOptions, command: Command) => {
+      const cookie = context.env.WEREAD_WEB_COOKIE?.trim();
+      if (!cookie) throw new Error("WEREAD_WEB_COOKIE is required for public-accounts article-stats-batch");
+      emitValue(
+        command,
+        context,
+        await listPublicAccountArticleStatsBatch(accountIds, {
+          cookie,
+          limit: options.limit,
+          concurrency: options.concurrency,
+          intervalMs: options.intervalMs,
+          ...(context.signal ? { signal: context.signal } : {}),
+        }),
+      );
+    });
   publicAccounts
     .command("resolve-article <docUrl>")
     .description("Resolve a public article URL to its WeRead review ID")

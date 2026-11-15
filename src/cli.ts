@@ -541,6 +541,7 @@ export function createProgram<TClient extends CliOperationsClient = MobileApiCli
   const builtinContext = {
     getClientFor,
     stdout,
+    env,
     confirm,
     isTTY,
     ...(dependencies.signal ? { signal: dependencies.signal } : {}),

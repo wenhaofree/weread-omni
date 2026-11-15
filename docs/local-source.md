@@ -1,10 +1,9 @@
 # Local source build
 
-This fork adds `public-accounts read-article URL` and the SDK helper
-`readPublicAccountArticle` to the upstream 0.1.1 source. It is a local source
-customization, not a new upstream npm release; the package version and upstream
-release changelog still describe that baseline. The Git commit identifies the
-local implementation.
+This fork adds public-account article reading and Web-session article metrics to
+the upstream source. It is a local source customization, not a new upstream npm
+release; the package version and upstream release changelog still describe that
+baseline. The Git commit identifies the local implementation.
 
 Build and verify in the checkout:
 
@@ -13,7 +12,7 @@ npm ci --ignore-scripts
 npm run build
 npm run typecheck
 npm test
-node bin/weread-omni.js --help
+./bin/weread-omni.js --help
 ```
 
 `bin/weread-omni.js` is a tracked launcher for the compiled CLI. A user-owned PATH

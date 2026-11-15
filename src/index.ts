@@ -216,6 +216,18 @@ export {
 export type { Logger } from "./logger.js";
 export { type ClientProfile, einkProfile, resolveProfile } from "./profile.js";
 export {
+  listPublicAccountArticleStats,
+  listPublicAccountArticleStatsBatch,
+  type PublicAccountArticleStats,
+  type PublicAccountArticleStatsBatchError,
+  type PublicAccountArticleStatsBatchItem,
+  type PublicAccountArticleStatsBatchOptions,
+  type PublicAccountArticleStatsBatchProgress,
+  type PublicAccountArticleStatsBatchResult,
+  type PublicAccountArticleStatsOptions,
+  type PublicAccountArticleStatsResult,
+} from "./public-account-stats.js";
+export {
   buildPublicAccountFeed,
   exportPublicAccountArchive,
   PublicAccountArtifactError,

@@ -131,6 +131,64 @@ JSON 返回标题、公众号名称、Markdown、正文 HTML、原始链接和�
 该命令复用 Feed/导出的链接校验、微信读书墨水屏请求方式、正文提取、付费权限和缓存逻辑。
 `resolve-article` 只解析文章 ID，`review single` 用于详情，两者不保证返回正文。
 
+### 获取公众号文章阅读量
+
+这是当前源码新增的命令。若直接运行已经安装的旧版全局 `weread-omni`，不会出现这个命令。
+在仓库目录中先构建，再用本地启动器运行：
+
+```bash
+npm ci --ignore-scripts
+npm run build
+CLI='./bin/weread-omni.js'
+```
+
+微信读书移动端接口不会稳定返回文章阅读量。项目另提供一个 Web 端接口，读取文章列表里的 `mpInfo.readNum` 和 `mpInfo.likeNum`。
+
+先在已经登录微信读书网页版的浏览器会话中取得 Cookie，并导出到当前 shell：
+
+```bash
+export WEREAD_WEB_COOKIE='wr_vid=...; wr_skey=...; wr_rt=...'
+```
+
+如果把它写入 `.env`，执行命令前先加载文件，并将文件权限设为 `0600`：`set -a; source .env; set +a`。
+
+然后按公众号 ID 查询：
+
+```bash
+$CLI public-accounts article-stats MP_WXS_1234567890 --limit 20 --json
+```
+
+返回的 `readCount` 是微信读书 Web 接口在本次抓取时看到的数值，`observedAt` 是抓取时间。该接口使用非公开 Web 会话，Cookie 过期、风控或上游字段变化时可能失败；失败不会影响其他公众号文章命令。
+
+SDK 调用：
+
+```ts
+import { listPublicAccountArticleStats } from "weread-omni";
+
+const result = await listPublicAccountArticleStats("MP_WXS_1234567890", {
+  cookie: process.env.WEREAD_WEB_COOKIE!,
+  limit: 20,
+});
+```
+
+批量获取多个公众号时，使用批量 SDK 接口。默认串行执行，整个批次共用请求间隔；`concurrency` 最大为 3：
+
+```ts
+import { listPublicAccountArticleStatsBatch } from "weread-omni";
+
+const result = await listPublicAccountArticleStatsBatch(
+  ["MP_WXS_1001", "MP_WXS_1002"],
+  {
+    cookie: process.env.WEREAD_WEB_COOKIE!,
+    limit: 20,
+    concurrency: 1,
+    intervalMs: 1500,
+  },
+);
+```
+
+遇到 401、403、429 或 `-2041` 时会停止继续调度，先暂停任务并检查 Cookie。
+
 ### 公众号 Feed 与导出
 
 订阅前先搜索并核对准确的 `MP_WXS_<数字>` ID：
@@ -223,6 +281,8 @@ weread-omni library verify --json
 | --- | --- |
 | `weread-omni public-accounts subscriptions [--count <n>] [--offset <n>]` | 分页查看已订阅公众号 |
 | `weread-omni public-accounts articles <accountId> [--count <n>] [--synckey <n>] [--offset <n>]` | 分页查看文章；增量刷新可传 `--synckey`，但不能和 `--offset` 同时使用 |
+| `weread-omni public-accounts article-stats <accountId> [--limit <n>] [--offset <n>]` | 获取文章阅读量和点赞量；需要 `WEREAD_WEB_COOKIE` |
+| `weread-omni public-accounts article-stats-batch <accountId...> [--limit <n>] [--concurrency <n>] [--interval-ms <n>]` | 通过限流队列批量获取多个公众号的文章统计 |
 | `weread-omni public-accounts resolve-article <docUrl>` | 从文章链接解析微信读书点评 ID |
 | `weread-omni public-accounts paid-content <docUrl>` | 尝试读取有权限的付费文章正文 |
 | `weread-omni public-accounts subscribe <accountId>` | 订阅公众号 |

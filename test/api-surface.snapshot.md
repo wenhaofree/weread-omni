@@ -14,7 +14,7 @@
 
 ## Entry points
 
-### `weread-omni` — dist/index.d.ts (197 exports)
+### `weread-omni` — dist/index.d.ts (207 exports)
 
 - `ALLOWED_EXT` — const — dist/api/import-guards.d.ts
 - `AccessToken` — interface — dist/auth/token.d.ts
@@ -103,6 +103,14 @@
 - `PublicAccountArticle` — interface — dist/api/types.d.ts
 - `PublicAccountArticleResolution` — interface — dist/api/types.d.ts
 - `PublicAccountArticleState` — type — dist/api/types.d.ts
+- `PublicAccountArticleStats` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsBatchError` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsBatchItem` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsBatchOptions` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsBatchProgress` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsBatchResult` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsOptions` — interface — dist/public-account-stats.d.ts
+- `PublicAccountArticleStatsResult` — interface — dist/public-account-stats.d.ts
 - `PublicAccountArticlesOptions` — interface — dist/api/types.d.ts
 - `PublicAccountArticlesPage` — interface — dist/api/types.d.ts
 - `PublicAccountArtifactError` — class — dist/public-accounts.d.ts
@@ -202,6 +210,8 @@
 - `exportPublicAccountArchive` — function — dist/public-accounts.d.ts
 - `isAmbiguousImportOutcome` — const — dist/api/resources/import.d.ts
 - `libraryRoot` — function — dist/library/paths.d.ts
+- `listPublicAccountArticleStats` — function — dist/public-account-stats.d.ts
+- `listPublicAccountArticleStatsBatch` — function — dist/public-account-stats.d.ts
 - `loadCredentials` — function — dist/auth/credentials.d.ts
 - `login` — function — dist/auth/qrlogin.d.ts
 - `mintAccessToken` — function — dist/auth/token.d.ts
@@ -1578,6 +1588,105 @@ type PublicAccountArticleState = "complete" | "partial" | "unsupported"
 //   readonly [key: number]: string
 ```
 
+### `PublicAccountArticleStats` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStats {
+  accountName: string | null
+  likeCount: number | null
+  originalId: string | null
+  publishedAt: number | null
+  readCount: number | null
+  reviewId: string | null
+  summary: string | null
+  title: string
+}
+```
+
+### `PublicAccountArticleStatsBatchError` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsBatchError {
+  errCode: number | null
+  message: string
+  status: number | null
+}
+```
+
+### `PublicAccountArticleStatsBatchItem` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsBatchItem {
+  accountId: string
+  error: PublicAccountArticleStatsBatchError | null
+  result: PublicAccountArticleStatsResult | null
+}
+```
+
+### `PublicAccountArticleStatsBatchOptions` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsBatchOptions extends PublicAccountArticleStatsOptions {
+  concurrency?: number
+  cookie: string
+  fetchImpl?: { (input: URL | RequestInfo, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; }
+  intervalMs?: number
+  limit?: number
+  offset?: number
+  onProgress?: ((progress: PublicAccountArticleStatsBatchProgress) => void | Promise<void>)
+  signal?: AbortSignal
+  skipAccountIds?: readonly string[]
+  timeoutMs?: number
+}
+```
+
+### `PublicAccountArticleStatsBatchProgress` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsBatchProgress {
+  accountId: string
+  completed: number
+  item: PublicAccountArticleStatsBatchItem
+  total: number
+}
+```
+
+### `PublicAccountArticleStatsBatchResult` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsBatchResult {
+  completedCount: number
+  items: PublicAccountArticleStatsBatchItem[]
+  requestedCount: number
+  stopReason: "aborted" | "risk-control" | null
+  stopped: boolean
+}
+```
+
+### `PublicAccountArticleStatsOptions` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsOptions {
+  cookie: string
+  fetchImpl?: { (input: URL | RequestInfo, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; }
+  limit?: number
+  offset?: number
+  signal?: AbortSignal
+  timeoutMs?: number
+}
+```
+
+### `PublicAccountArticleStatsResult` — dist/public-account-stats.d.ts
+
+```ts
+interface PublicAccountArticleStatsResult {
+  accountId: string
+  articles: PublicAccountArticleStats[]
+  observedAt: string
+  requestedOffset: number
+}
+```
+
 ### `PublicAccountArticlesOptions` — dist/api/types.d.ts
 
 ```ts
@@ -2736,6 +2845,18 @@ function isMain(moduleUrl?: string, entry?: string): boolean
 
 ```ts
 function libraryRoot(env?: ProcessEnv): string
+```
+
+### `listPublicAccountArticleStats` — dist/public-account-stats.d.ts
+
+```ts
+function listPublicAccountArticleStats(accountId: string, options: PublicAccountArticleStatsOptions): Promise<PublicAccountArticleStatsResult>
+```
+
+### `listPublicAccountArticleStatsBatch` — dist/public-account-stats.d.ts
+
+```ts
+function listPublicAccountArticleStatsBatch(accountIds: readonly string[], options: PublicAccountArticleStatsBatchOptions): Promise<PublicAccountArticleStatsBatchResult>
 ```
 
 ### `loadClientPlugins` — dist/plugin.d.ts

@@ -142,6 +142,67 @@ as the body. This uses the existing feed/export source, entitlement and cache
 pipeline. `resolve-article` returns an ID; `review single` returns metadata and
 does not guarantee a body.
 
+### Get public-account article metrics
+
+This command is new in the current source tree. An older globally installed
+`weread-omni` will not contain it. From the repository checkout, build first
+and use the local launcher:
+
+```bash
+npm ci --ignore-scripts
+npm run build
+CLI='./bin/weread-omni.js'
+```
+
+The mobile WeRead endpoint does not reliably expose public-account article view counts. The project also provides a Web-session endpoint that reads `mpInfo.readNum` and `mpInfo.likeNum` from the article list.
+
+Copy the cookie from your own logged-in `weread.qq.com` browser session and export it in the current shell:
+
+```bash
+export WEREAD_WEB_COOKIE='wr_vid=...; wr_skey=...; wr_rt=...'
+```
+
+If you keep it in `.env`, load that file before running the command and set its mode to `0600`: `set -a; source .env; set +a`.
+
+Then query an account:
+
+```bash
+$CLI public-accounts article-stats MP_WXS_1234567890 --limit 20 --json
+```
+
+`readCount` is the value observed by the WeRead Web endpoint at fetch time, and `observedAt` records that fetch time. This uses a private Web session; expired cookies, risk controls, or upstream field changes can make it fail without affecting the other public-account commands.
+
+SDK usage:
+
+```ts
+import { listPublicAccountArticleStats } from "weread-omni";
+
+const result = await listPublicAccountArticleStats("MP_WXS_1234567890", {
+  cookie: process.env.WEREAD_WEB_COOKIE!,
+  limit: 20,
+});
+```
+
+For multiple accounts, use the batch SDK function. It runs serially by default,
+shares one request interval across the batch, and caps `concurrency` at 3:
+
+```ts
+import { listPublicAccountArticleStatsBatch } from "weread-omni";
+
+const result = await listPublicAccountArticleStatsBatch(
+  ["MP_WXS_1001", "MP_WXS_1002"],
+  {
+    cookie: process.env.WEREAD_WEB_COOKIE!,
+    limit: 20,
+    concurrency: 1,
+    intervalMs: 1500,
+  },
+);
+```
+
+The batch stops scheduling new accounts after HTTP 401, 403, 429, or `-2041`.
+Pause the job and check the cookie before trying again.
+
 ### Public-account feeds and exports
 
 Search first and verify the exact `MP_WXS_<digits>` ID before subscribing:
@@ -236,6 +297,8 @@ This is a command index. All commands accept the global options below; each subc
 | --- | --- |
 | `weread-omni public-accounts subscriptions [--count <n>] [--offset <n>]` | Page through subscribed public accounts |
 | `weread-omni public-accounts articles <accountId> [--count <n>] [--synckey <n>] [--offset <n>]` | Page through articles; `--synckey` starts a delta refresh and conflicts with `--offset` |
+| `weread-omni public-accounts article-stats <accountId> [--limit <n>] [--offset <n>]` | Get article read and like counts; requires `WEREAD_WEB_COOKIE` |
+| `weread-omni public-accounts article-stats-batch <accountId...> [--limit <n>] [--concurrency <n>] [--interval-ms <n>]` | Batch article metrics through a bounded request queue |
 | `weread-omni public-accounts resolve-article <docUrl>` | Resolve an article URL to its WeRead review ID |
 | `weread-omni public-accounts paid-content <docUrl>` | Attempt to fetch an entitled protected article |
 | `weread-omni public-accounts subscribe <accountId>` | Subscribe to a public account |

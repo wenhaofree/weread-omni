@@ -99,11 +99,13 @@ $CLI public-accounts articles "$ACCOUNT_ID" --count 20 --json
 从浏览器请求中复制 Cookie，并设置到当前 shell：
 
 参考接口：https://weread.qq.com/web/book/underlines?bookId=33641196&chapterUid=25
+- https://weread.qq.com/i/hera/chlog
+
 
 
 ```bash
 export WEREAD_WEB_COOKIE='wr_vid=...; wr_skey=...; wr_rt=...'
-export WEREAD_WEB_COOKIE='pgv_pvid=3623941098; _clck=3573746822|1|gb0|0; wr_gid=220687196; wr_fp=1068309316; wr_skey=1cJPzNSS; wr_vid=27656795; wr_ql=0; wr_rt=web%40WwD2qqgoc9UzHRx3EBy_AL; wr_localvid=3c032f8071a6025b3c05a73; wr_name=%E6%96%87%E6%B5%A9%F0%9F%A5%B7%F0%9F%8F%BB; wr_avatar=https%3A%2F%2Fthirdwx.qlogo.cn%2Fmmopen%2Fvi_32%2FDYAIOgq83er4BGXhrNaFWAgMZqRAoaJ7gcYcO9QOwIPibLktmNHfb2kema4Xs4ajoibOibGoEOxa5kvjsoiarhFmQA%2F132; wr_gender=1'
+export WEREAD_WEB_COOKIE='pgv_pvid=3623941098; _clck=3573746822|1|gb0|0; wr_gid=220687196; wr_fp=1068309316; wr_vid=27656795; wr_ql=0; wr_rt=web%40WwD2qqgoc9UzHRx3EBy_AL; wr_localvid=3c032f8071a6025b3c05a73; wr_gender=1; wr_skey=iag9n2KJ; wr_pf=undefined; wr_name=momo%20; wr_avatar=https%3A%2F%2Fthirdwx.qlogo.cn%2Fmmopen%2Fvi_32%2FajNVdqHZLLDUMoH4BosetrprPI2jkf7jQB2zqia0EYLampSR5n19ibiaBZPEGFueRcjSia42hTYCibcOYMbqDBj2e9A%2F132'
 ```
 
 也可以保存到 `.env`。项目不会自动加载 `.env`，执行命令前需要手动加载：

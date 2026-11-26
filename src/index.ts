@@ -230,7 +230,12 @@ export {
 export {
   buildPublicAccountFeed,
   exportPublicAccountArchive,
+  inspectPublicAccountArticle,
   PublicAccountArtifactError,
+  type PublicAccountInspectAccount,
+  type PublicAccountInspectArticle,
+  type PublicAccountInspectOptions,
+  type PublicAccountInspectResult,
   PublicAccountReadError,
   type PublicAccountReadOptions,
   type PublicAccountReadResult,

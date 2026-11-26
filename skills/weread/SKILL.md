@@ -52,6 +52,7 @@ offer `--refresh` to refetch and replace it; `--no-library` skips the library
 entirely for one command. Never present stored content as freshly fetched.
 
 ```bash
+weread-omni --account "$ACCOUNT" public-accounts inspect-article 'https://mp.weixin.qq.com/s/ARTICLE' --json
 weread-omni --account "$ACCOUNT" public-accounts read-article 'https://mp.weixin.qq.com/s/ARTICLE' --json
 weread-omni --account "$ACCOUNT" search books "三体" --json
 weread-omni --account "$ACCOUNT" search books "刘慈欣" --scope 6 --json
@@ -110,7 +111,12 @@ for those note types. To read thoughts under a popular highlight, take its
 `discover similar`, and `ai suggest` for reviews, related books, and suggested
 questions.
 
-For a supplied article URL, use `public-accounts read-article URL --json` directly;
+For a supplied article URL, use `public-accounts inspect-article URL --json` when
+you want the public account's profile (`MP_WXS_<digits>`, `__biz`, name, intro,
+avatar) without fetching `mp.weixin.qq.com` directly; note that WeRead does not
+expose WeChat's registration entity (`account.entitySubject` is always `null`).
+Use `public-accounts read-article URL --json` directly when you want the article
+body;
 no public-account search or subscription is needed. `resolve-article` only returns
 an ID and `review single` may only contain metadata or an abstract.
 Use the returned `markdown` or `contentHtml`, and cite `sourceUrl`. A cache hit is

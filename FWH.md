@@ -93,6 +93,25 @@ ACCOUNT_ID=MP_WXS_2390745668
 $CLI public-accounts articles "$ACCOUNT_ID" --count 20 --json
 ```
 
+### 按文章链接反查公众号信息
+
+如果手头只有微信文章链接（长链接或短链接都可以），可以直接反查所属公众号的 `MP_WXS_<数字>` ID、名称、简介、头像和微信读书主页链接，无需先搜名称，也不需要 `WEREAD_WEB_COOKIE`：
+
+```bash
+ARTICLE_URL='https://mp.weixin.qq.com/s?__biz=MzU2MDYzMjgyMQ%3D%3D&mid=2247495310&idx=1&sn=b7c5d46309bf3c40a574c8843ef141d5&scene=45&poc_token=HO4VCGujv0cXnLuD7cBau8kvwn9hkNf1epLH_63k'
+
+$CLI public-accounts inspect-article "$ARTICLE_URL" --json
+```
+
+提取 `accountId`，直接接续查询文章列表或阅读量：
+
+```bash
+ACCOUNT_ID=$($CLI public-accounts inspect-article "$ARTICLE_URL" --json | jq -r '.account.accountId')
+$CLI public-accounts articles "$ACCOUNT_ID" --count 20 --json
+```
+
+该命令只请求微信读书接口，不直接访问 `mp.weixin.qq.com` 原文页，也不会返回微信工商注册意义上的“账号主体”（`account.entitySubject` 固定为 `null`）。
+
 ## 4. 设置微信读书 Web Cookie
 
 阅读量来自微信读书 Web 端，需要一个已经登录 `weread.qq.com` 的浏览器会话。

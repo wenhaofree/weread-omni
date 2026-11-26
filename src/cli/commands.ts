@@ -27,6 +27,7 @@ import { listPublicAccountArticleStats, listPublicAccountArticleStatsBatch } fro
 import {
   buildPublicAccountFeed,
   exportPublicAccountArchive,
+  inspectPublicAccountArticle,
   PublicAccountReadError,
   publishPublicAccountFeed,
   readPublicAccountArticle,
@@ -105,16 +106,19 @@ interface BuiltinCommandContext {
 
 const kebab = (value: string): string => value.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
+const COMPOSITE_PUBLIC_ACCOUNT_REQUIREMENTS: ReadonlyArray<readonly [string, readonly CliOperation[]]> = [
+  ["read-article", ["publicAccounts.resolveArticle", "publicAccounts.paidContent", "review.single"]],
+  ["inspect-article", ["book.info", "publicAccounts.resolveArticle", "review.single"]],
+];
+
 /** Remove canonical leaves that no configured store and active gate can execute. */
 export function retainCliOperations(program: Command, operations: ReadonlySet<CliOperation>): void {
-  if (
-    !["publicAccounts.resolveArticle", "publicAccounts.paidContent", "review.single"].every((operation) =>
-      operations.has(operation as CliOperation),
-    )
-  ) {
-    const resource = program.commands.find((command) => command.name() === "public-accounts");
-    const index = resource?.commands.findIndex((command) => command.name() === "read-article") ?? -1;
-    if (resource && index >= 0) (resource.commands as Command[]).splice(index, 1);
+  const publicAccountsResource = program.commands.find((command) => command.name() === "public-accounts");
+  for (const [commandName, required] of COMPOSITE_PUBLIC_ACCOUNT_REQUIREMENTS) {
+    if (!required.every((operation) => operations.has(operation))) {
+      const index = publicAccountsResource?.commands.findIndex((command) => command.name() === commandName) ?? -1;
+      if (publicAccountsResource && index >= 0) (publicAccountsResource.commands as Command[]).splice(index, 1);
+    }
   }
   for (const operation of CLI_OPERATIONS) {
     if (operations.has(operation)) continue;
@@ -556,6 +560,34 @@ export function registerReadCommands(program: Command, context: BuiltinCommandCo
         }),
       ),
     );
+  publicAccounts
+    .command("inspect-article <docUrl>")
+    .description("Inspect public-account profile metadata from a WeChat article URL")
+    .action(async (docUrl: string, _options: unknown, command: Command) => {
+      const client = context.getClientFor("book.info", "publicAccounts.resolveArticle", "review.single");
+      const result = await inspectPublicAccountArticle(client, docUrl, {
+        ...(context.signal ? { signal: context.signal } : {}),
+      });
+      output(result, { json: command.optsWithGlobals().json === true, stdout: context.stdout }, (info) =>
+        [
+          `Account: ${info.account.name ?? "(unknown)"} (${info.account.accountId})`,
+          info.account.biz
+            ? `__biz: ${info.account.biz}${info.account.bizNumericId ? ` (${info.account.bizNumericId})` : ""}`
+            : null,
+          info.account.intro ? `Intro: ${info.account.intro}` : null,
+          info.account.avatar ? `Avatar: ${info.account.avatar}` : null,
+          info.account.readerLink ? `Reader Link: ${info.account.readerLink}` : null,
+          info.account.deepLink ? `Deep Link: ${info.account.deepLink}` : null,
+          info.article.title || info.article.reviewId
+            ? `Article: ${info.article.title ?? "(untitled)"}${info.article.reviewId ? ` (${info.article.reviewId})` : ""}`
+            : null,
+          info.article.publishedAt ? `Published: ${info.article.publishedAt}` : null,
+          "Note: WeRead metadata does not include WeChat legal registration entity (账号主体).",
+        ]
+          .filter((line): line is string => line !== null)
+          .join("\n"),
+      );
+    });
   publicAccounts
     .command("read-article <docUrl>")
     .description("Read one public article as Markdown, with source and cache status")

@@ -855,6 +855,7 @@ describe("MobileApiClient public boundary", () => {
         "einkProfile",
         "exchange",
         "exportPublicAccountArchive",
+        "inspectPublicAccountArticle",
         "isAmbiguousImportOutcome",
         "libraryRoot",
         "listPublicAccountArticleStats",

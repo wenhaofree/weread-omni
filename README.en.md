@@ -120,13 +120,21 @@ weread-omni review add BOOK_ID "My thoughts after reading" --star 80 --json
 
 `shelf pin`, `set-private`, `mark-finished`, and `mark-reading` perform the positive action by default. Use `--no-top`, `--no-secret`, `--no-finished`, or `--no-reading` to reverse it. Review ratings must be one of `20`, `40`, `60`, `80`, or `100`.
 
-### Read one public-account article
+### Read or inspect one public-account article
 
 Read a WeChat article URL without subscribing to its public account:
 
 ```bash
 weread-omni public-accounts read-article 'https://mp.weixin.qq.com/s/ARTICLE' --json
 ```
+
+To inspect the public account behind an article URL (account ID, decoded `__biz`, name, intro, avatar, and WeRead reader link) without fetching `mp.weixin.qq.com` directly:
+
+```bash
+weread-omni public-accounts inspect-article 'https://mp.weixin.qq.com/s/ARTICLE' --json
+```
+
+WeRead endpoints do not expose WeChat's legal registration entity (账号主体), so `account.entitySubject` is always `null`.
 
 Returns title, account name, Markdown, body HTML, source URL and timestamps.
 `fromCache` identifies a stored copy; cache hits return `cachedAt` and a null
@@ -300,6 +308,8 @@ This is a command index. All commands accept the global options below; each subc
 | `weread-omni public-accounts article-stats <accountId> [--limit <n>] [--offset <n>]` | Get article read and like counts; requires `WEREAD_WEB_COOKIE` |
 | `weread-omni public-accounts article-stats-batch <accountId...> [--limit <n>] [--concurrency <n>] [--interval-ms <n>]` | Batch article metrics through a bounded request queue |
 | `weread-omni public-accounts resolve-article <docUrl>` | Resolve an article URL to its WeRead review ID |
+| `weread-omni public-accounts inspect-article <docUrl>` | Inspect the public account profile behind an article URL |
+| `weread-omni public-accounts read-article <docUrl>` | Read one public-account article as Markdown/HTML |
 | `weread-omni public-accounts paid-content <docUrl>` | Attempt to fetch an entitled protected article |
 | `weread-omni public-accounts subscribe <accountId>` | Subscribe to a public account |
 | `weread-omni public-accounts unsubscribe <accountId> [-y, --yes]` | Unsubscribe from a public account |

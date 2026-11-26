@@ -14,7 +14,7 @@
 
 ## Entry points
 
-### `weread-omni` — dist/index.d.ts (207 exports)
+### `weread-omni` — dist/index.d.ts (212 exports)
 
 - `ALLOWED_EXT` — const — dist/api/import-guards.d.ts
 - `AccessToken` — interface — dist/auth/token.d.ts
@@ -123,6 +123,10 @@
 - `PublicAccountFeedOptions` — interface — dist/api/types.d.ts
 - `PublicAccountFeedResult` — interface — dist/api/types.d.ts
 - `PublicAccountFeedSource` — type — dist/api/types.d.ts
+- `PublicAccountInspectAccount` — interface — dist/public-accounts.d.ts
+- `PublicAccountInspectArticle` — interface — dist/public-accounts.d.ts
+- `PublicAccountInspectOptions` — interface — dist/public-accounts.d.ts
+- `PublicAccountInspectResult` — interface — dist/public-accounts.d.ts
 - `PublicAccountLibrary` — interface — dist/api/types.d.ts
 - `PublicAccountLibraryMode` — type — dist/api/types.d.ts
 - `PublicAccountReadError` — class — dist/public-accounts.d.ts
@@ -208,6 +212,7 @@
 - `einkProfile` — function — dist/profile.d.ts
 - `exchange` — function — dist/auth/qrlogin.d.ts
 - `exportPublicAccountArchive` — function — dist/public-accounts.d.ts
+- `inspectPublicAccountArticle` — function — dist/public-accounts.d.ts
 - `isAmbiguousImportOutcome` — const — dist/api/resources/import.d.ts
 - `libraryRoot` — function — dist/library/paths.d.ts
 - `listPublicAccountArticleStats` — function — dist/public-account-stats.d.ts
@@ -1820,6 +1825,54 @@ type PublicAccountFeedSource = { kind: "account"; accountId: string; } | { kind:
 //   kind: "account" | "subscriptions"
 ```
 
+### `PublicAccountInspectAccount` — dist/public-accounts.d.ts
+
+```ts
+interface PublicAccountInspectAccount {
+  accountId: string
+  avatar: string | null
+  biz: string | null
+  bizNumericId: string | null
+  deepLink: string | null
+  entitySubject: null
+  entitySubjectAvailable: false
+  intro: string | null
+  name: string | null
+  readerLink: string | null
+}
+```
+
+### `PublicAccountInspectArticle` — dist/public-accounts.d.ts
+
+```ts
+interface PublicAccountInspectArticle {
+  publishedAt: string | null
+  reviewId: string | null
+  title: string | null
+  url: string | null
+}
+```
+
+### `PublicAccountInspectOptions` — dist/public-accounts.d.ts
+
+```ts
+interface PublicAccountInspectOptions {
+  signal?: AbortSignal
+}
+```
+
+### `PublicAccountInspectResult` — dist/public-accounts.d.ts
+
+```ts
+interface PublicAccountInspectResult {
+  account: PublicAccountInspectAccount
+  article: PublicAccountInspectArticle
+  diagnostics: PublicAccountDiagnostic[]
+  inputUrl: string
+  source: "biz" | "biz+resolve-article" | "resolve-article"
+}
+```
+
 ### `PublicAccountLibrary` — dist/api/types.d.ts
 
 ```ts
@@ -2821,6 +2874,12 @@ function exchange(wxCode: string, deviceId: string, fetchImpl?: { (input: URL | 
 
 ```ts
 function exportPublicAccountArchive(client: PublicAccountClient, accountId: string, options: PublicAccountArchiveOptions): Promise<PublicAccountArchiveResult>
+```
+
+### `inspectPublicAccountArticle` — dist/public-accounts.d.ts
+
+```ts
+function inspectPublicAccountArticle(client: InspectArticleClient, docUrl: string, options?: PublicAccountInspectOptions): Promise<PublicAccountInspectResult>
 ```
 
 ### `integer` — dist/cli/commands.d.ts

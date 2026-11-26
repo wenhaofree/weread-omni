@@ -38,6 +38,44 @@ type ArticleClient = {
 type SingleArticleClient = ArticleClient & {
   publicAccounts: Pick<CanonicalClient["publicAccounts"], "resolveArticle">;
 };
+type InspectArticleClient = {
+  book: Pick<CanonicalClient["book"], "info">;
+  publicAccounts: Pick<CanonicalClient["publicAccounts"], "resolveArticle">;
+  review?: Partial<Pick<CanonicalClient["review"], "single">>;
+};
+
+export interface PublicAccountInspectOptions {
+  signal?: AbortSignal;
+}
+
+export interface PublicAccountInspectAccount {
+  accountId: string;
+  biz: string | null;
+  bizNumericId: string | null;
+  name: string | null;
+  intro: string | null;
+  avatar: string | null;
+  deepLink: string | null;
+  readerLink: string | null;
+  /** WeRead does not expose WeChat's registration entity (账号主体). */
+  entitySubject: null;
+  entitySubjectAvailable: false;
+}
+
+export interface PublicAccountInspectArticle {
+  reviewId: string | null;
+  title: string | null;
+  url: string | null;
+  publishedAt: string | null;
+}
+
+export interface PublicAccountInspectResult {
+  inputUrl: string;
+  source: "biz" | "resolve-article" | "biz+resolve-article";
+  account: PublicAccountInspectAccount;
+  article: PublicAccountInspectArticle;
+  diagnostics: PublicAccountDiagnostic[];
+}
 
 export interface PublicAccountReadOptions {
   signal?: AbortSignal;
@@ -801,6 +839,184 @@ async function resolveReferences(
   };
   await Promise.all([worker(), worker()]);
   return resolved;
+}
+
+const nonEmptyString = (value: unknown): string | null =>
+  typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+
+const isAuthLikeFailure = (error: unknown): boolean =>
+  error instanceof AuthError || (error instanceof WeReadApiError && (error.status === 401 || error.errCode === -2012));
+
+interface ParsedBiz {
+  biz: string;
+  bizNumericId: string;
+  accountId: string;
+}
+
+function parseBizValue(raw: string | null): ParsedBiz | undefined {
+  if (!raw) return undefined;
+  const normalized = raw.trim().replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(normalized) || normalized.length % 4 === 1) return undefined;
+  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
+  const decoded = Buffer.from(padded, "base64").toString("utf8");
+  if (!/^\d+$/.test(decoded)) return undefined;
+  if (Buffer.from(decoded, "utf8").toString("base64") !== padded) return undefined;
+  return {
+    biz: padded,
+    bizNumericId: decoded,
+    accountId: `MP_WXS_${decoded}`,
+  };
+}
+
+function bizFromAccountId(accountId: string): Omit<ParsedBiz, "accountId"> | undefined {
+  const match = /^MP_WXS_(\d+)$/.exec(accountId);
+  if (!match) return undefined;
+  const bizNumericId = match[1] as string;
+  return {
+    bizNumericId,
+    biz: Buffer.from(bizNumericId, "utf8").toString("base64"),
+  };
+}
+
+function publicationIso(value: number | undefined): string | null {
+  if (value === undefined) return null;
+  const date = publicationDate(value);
+  return Number.isFinite(date.getTime()) && date.getTime() > 0 ? date.toISOString() : null;
+}
+
+/**
+ * Inspect the WeChat public account behind an article URL using WeRead metadata.
+ *
+ * Resolves the `MP_WXS_<digits>` account ID from the URL's `__biz` parameter and/or WeRead's
+ * `/mp/getreviewid`, then fetches public-account profile metadata via `/book/info`. Does not
+ * fetch `mp.weixin.qq.com` directly and never exposes WeChat's registration entity (账号主体).
+ */
+export async function inspectPublicAccountArticle(
+  client: InspectArticleClient,
+  docUrl: string,
+  options: PublicAccountInspectOptions = {},
+): Promise<PublicAccountInspectResult> {
+  const parsedUrl = sourceUrl(docUrl);
+  const inputUrl = parsedUrl.href;
+  options.signal?.throwIfAborted();
+
+  const fromBiz = parseBizValue(parsedUrl.searchParams.get("__biz"));
+  let accountId = fromBiz?.accountId ?? "";
+  const diagnostics: PublicAccountDiagnostic[] = [];
+
+  let reviewId: string | null = null;
+  let resolvedUrl: string | null = null;
+  let resolvedViaApi = false;
+
+  try {
+    const resolved = await client.publicAccounts.resolveArticle(inputUrl, { signal: options.signal });
+    if (typeof resolved.reviewId === "string" && resolved.reviewId.trim().length > 0) {
+      reviewId = resolved.reviewId.trim();
+      resolvedUrl = nonEmptyString(resolved.url);
+      resolvedViaApi = true;
+      const prefix = /^(MP_WXS_\d+)_\S+$/.exec(reviewId)?.[1];
+      if (!accountId && prefix) accountId = prefix;
+    }
+  } catch (cause) {
+    if (options.signal?.aborted || isAuthLikeFailure(cause) || !accountId) throw cause;
+    diagnostics.push(
+      diagnostic(
+        "ARTICLE_UNAVAILABLE",
+        `article resolution failed: ${errorMessage(cause)}`,
+        { accountId },
+        {
+          sourceUrl: inputUrl,
+          cause,
+        },
+      ),
+    );
+  }
+
+  let articleTitle: string | null = null;
+  let articleUrl: string | null = resolvedUrl;
+  let publishedAt: string | null = null;
+  let fallbackAccountName: string | null = null;
+  let fallbackAvatar: string | null = null;
+
+  if (reviewId && typeof client.review?.single === "function") {
+    try {
+      const response = await client.review.single(reviewId, { signal: options.signal });
+      const review = response?.review;
+      if (review && typeof review === "object") {
+        if (!accountId && typeof review.bookId === "string" && /^MP_WXS_\d+$/.test(review.bookId)) {
+          accountId = review.bookId;
+        }
+        const mpInfo = review.mpInfo;
+        articleTitle = nonEmptyString(mpInfo?.title) ?? nonEmptyString(review.title);
+        articleUrl = nonEmptyString(mpInfo?.doc_url) ?? resolvedUrl;
+        const rawTime =
+          typeof mpInfo?.time === "number"
+            ? mpInfo.time
+            : typeof review.createTime === "number"
+              ? review.createTime
+              : undefined;
+        publishedAt = publicationIso(rawTime);
+        fallbackAccountName = nonEmptyString(mpInfo?.mp_name);
+        fallbackAvatar = nonEmptyString(mpInfo?.avatar);
+      }
+    } catch (cause) {
+      if (options.signal?.aborted || isAuthLikeFailure(cause) || !accountId) throw cause;
+      diagnostics.push(
+        diagnostic(
+          "ARTICLE_UNAVAILABLE",
+          `article detail is unavailable: ${errorMessage(cause)}`,
+          { accountId, reviewId },
+          { sourceUrl: inputUrl, cause },
+        ),
+      );
+    }
+  }
+
+  if (!accountId) {
+    throw new WeReadError("could not determine public account ID from article URL");
+  }
+
+  let bookInfo: Awaited<ReturnType<InspectArticleClient["book"]["info"]>> | undefined;
+  try {
+    bookInfo = await client.book.info(accountId, { signal: options.signal });
+  } catch (cause) {
+    if (options.signal?.aborted || isAuthLikeFailure(cause) || !fallbackAccountName) throw cause;
+    diagnostics.push(
+      diagnostic(
+        "ARTICLE_UNAVAILABLE",
+        `public account profile lookup failed: ${errorMessage(cause)}`,
+        { accountId, ...(reviewId ? { reviewId } : {}) },
+        { sourceUrl: inputUrl, cause },
+      ),
+    );
+  }
+
+  const extraBook = bookInfo as { readerLink?: unknown; coverBoxInfo?: { mp_avatar?: unknown } } | undefined;
+  const bizInfo = fromBiz ?? bizFromAccountId(accountId);
+
+  return {
+    inputUrl,
+    source: fromBiz && resolvedViaApi ? "biz+resolve-article" : fromBiz ? "biz" : "resolve-article",
+    account: {
+      accountId,
+      biz: bizInfo?.biz ?? null,
+      bizNumericId: bizInfo?.bizNumericId ?? null,
+      name: nonEmptyString(bookInfo?.title) ?? fallbackAccountName,
+      intro: nonEmptyString(bookInfo?.intro),
+      avatar: nonEmptyString(bookInfo?.cover) ?? nonEmptyString(extraBook?.coverBoxInfo?.mp_avatar) ?? fallbackAvatar,
+      deepLink: nonEmptyString(bookInfo?.deepLink),
+      readerLink: nonEmptyString(extraBook?.readerLink),
+      entitySubject: null,
+      entitySubjectAvailable: false,
+    },
+    article: {
+      reviewId,
+      title: articleTitle,
+      url: articleUrl,
+      publishedAt,
+    },
+    diagnostics: diagnostics.map((item) => ({ ...item, message: redact(item.message) })),
+  };
 }
 
 /** Read one URL through the same source, entitlement and library pipeline as feed/export. */

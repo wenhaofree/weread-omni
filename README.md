@@ -119,6 +119,14 @@ weread-omni review add BOOK_ID "读完后的想法" --star 80 --json
 weread-omni public-accounts read-article 'https://mp.weixin.qq.com/s/ARTICLE' --json
 ```
 
+如果只需要查出这篇文章所属公众号的基础信息（公众号 ID、名称、简介、头像和微信读书主页链接），可以直接反查，无需访问 `mp.weixin.qq.com` 原文页面：
+
+```bash
+weread-omni public-accounts inspect-article 'https://mp.weixin.qq.com/s/ARTICLE' --json
+```
+
+微信读书接口不提供微信工商注册意义上的“账号主体”（例如公司名称或个人认证信息），返回的 `account.entitySubject` 固定为 `null`。
+
 JSON 返回标题、公众号名称、Markdown、正文 HTML、原始链接和获取时间。
 `fromCache` 表示是否读取本地副本；缓存命中时返回 `cachedAt`，`fetchedAt` 为 `null`，不伪装成刚刚抓取。
 `--refresh` 重新抓取并更新缓存，`--no-library` 完全跳过缓存读写。
@@ -284,6 +292,8 @@ weread-omni library verify --json
 | `weread-omni public-accounts article-stats <accountId> [--limit <n>] [--offset <n>]` | 获取文章阅读量和点赞量；需要 `WEREAD_WEB_COOKIE` |
 | `weread-omni public-accounts article-stats-batch <accountId...> [--limit <n>] [--concurrency <n>] [--interval-ms <n>]` | 通过限流队列批量获取多个公众号的文章统计 |
 | `weread-omni public-accounts resolve-article <docUrl>` | 从文章链接解析微信读书点评 ID |
+| `weread-omni public-accounts inspect-article <docUrl>` | 根据文章链接反查所属公众号名称、简介和头像等基础信息 |
+| `weread-omni public-accounts read-article <docUrl>` | 读取单篇公众号文章正文（Markdown/HTML） |
 | `weread-omni public-accounts paid-content <docUrl>` | 尝试读取有权限的付费文章正文 |
 | `weread-omni public-accounts subscribe <accountId>` | 订阅公众号 |
 | `weread-omni public-accounts unsubscribe <accountId> [-y, --yes]` | 取消订阅 |
